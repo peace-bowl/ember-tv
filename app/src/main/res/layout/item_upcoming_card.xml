@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="228dp"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="7dp"
+    android:paddingVertical="6dp">
+
+    <com.serban.hearthlauncher.ui.AspectRatioFrameLayout
+        android:id="@+id/upcomingCardContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <FrameLayout
+            android:id="@+id/upcomingFallbackBg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_dashboard_card">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:alpha="0.55"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_calendar"
+                android:tint="#A8A29A" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/upcomingThumbImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/upcomingDimOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_tile_dim" />
+
+        <!-- Top-left countdown badge -->
+        <TextView
+            android:id="@+id/upcomingCountdownBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="9dp"
+            android:layout_marginTop="9dp"
+            android:background="@drawable/bg_badge_dark"
+            android:fontFamily="@font/manrope_semibold"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="3dp"
+            android:textColor="#F5F1EA"
+            android:textSize="11sp" />
+
+        <!-- Top-right source indicator (My Show star or Auto) -->
+        <ImageView
+            android:id="@+id/upcomingStarIcon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="9dp"
+            android:background="@drawable/bg_badge_dark"
+            android:contentDescription="Tracked show"
+            android:padding="4dp"
+            android:src="@drawable/ic_star"
+            android:tint="#D97757"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/upcomingBorderOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_tile_border_idle" />
+    </com.serban.hearthlauncher.ui.AspectRatioFrameLayout>
+
+    <TextView
+        android:id="@+id/upcomingTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
+        android:maxLines="1"
+        android:paddingHorizontal="2dp"
+        android:textColor="#F5F1EA"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/upcomingMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
+        android:maxLines="1"
+        android:paddingHorizontal="2dp"
+        android:textColor="#A8A29A"
+        android:textSize="12sp" />
+</LinearLayout>

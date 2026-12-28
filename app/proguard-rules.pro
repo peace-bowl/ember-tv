@@ -1,0 +1,6 @@
+-keep class com.serban.hearthlauncher.MainActivity { *; }
+-keep class com.serban.hearthlauncher.ui.AspectRatioFrameLayout { *; }
+-keep class com.serban.hearthlauncher.ui.MaxHeightScrollView { *; }
+-keep class com.serban.hearthlauncher.data.HearthMediaListener { *; }
+-keep class com.serban.hearthlauncher.data.HearthSnapshotService { *; }
+-keep class com.serban.hearthlauncher.data.HearthSyncReceiver { *; }

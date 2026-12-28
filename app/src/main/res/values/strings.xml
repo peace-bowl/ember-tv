@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Hearth</string>
+    <string name="snapshot_service_desc">Captures the last screen of active apps so Hearth can preview them when resuming.</string>
+</resources>

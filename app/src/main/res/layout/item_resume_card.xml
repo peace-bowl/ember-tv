@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="228dp"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="7dp"
+    android:paddingVertical="6dp">
+
+    <com.serban.hearthlauncher.ui.AspectRatioFrameLayout
+        android:id="@+id/resumeCardContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <FrameLayout
+            android:id="@+id/resumeFallbackBg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_dashboard_card">
+
+            <ImageView
+                android:id="@+id/resumeFallbackIcon"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:alpha="0.7"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_play"
+                android:tint="#A8A29A" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/resumeThumbImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/resumeDimOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_tile_dim" />
+
+        <!-- Top-left app badge -->
+        <LinearLayout
+            android:id="@+id/resumeAppBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="9dp"
+            android:layout_marginTop="9dp"
+            android:background="@drawable/bg_badge_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp">
+
+            <View
+                android:id="@+id/resumeStateDot"
+                android:layout_width="5dp"
+                android:layout_height="5dp"
+                android:layout_marginEnd="5dp"
+                android:background="@drawable/dot_subtle" />
+
+            <TextView
+                android:id="@+id/resumeAppLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/manrope_semibold"
+                android:maxLines="1"
+                android:textColor="#F5F1EA"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Bottom playback progress bar -->
+        <FrameLayout
+            android:id="@+id/resumeProgressTrack"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom"
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginBottom="9dp"
+            android:background="@drawable/bg_progress_track"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/resumeProgressFill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_progress_fill" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/resumeBorderOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_tile_border_idle" />
+    </com.serban.hearthlauncher.ui.AspectRatioFrameLayout>
+
+    <TextView
+        android:id="@+id/resumeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
+        android:maxLines="1"
+        android:paddingHorizontal="2dp"
+        android:textColor="#F5F1EA"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/resumeMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/manrope_medium"
+        android:maxLines="1"
+        android:paddingHorizontal="2dp"
+        android:textColor="#A8A29A"
+        android:textSize="12sp" />
+</LinearLayout>
