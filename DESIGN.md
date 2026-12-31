@@ -70,7 +70,7 @@ Fuses **Apple TV's spatial focus elevation and ambient backdrop wash** with **An
 
 - **Banner vs. Icon-Only Cards:** Banner apps render edge-to-edge pre-rounded at `384×216`; icon-only apps sit inside a vertical warm gradient tinted `24% → 8%` with the app's muted accent color so every tile feels cohesive.
 
-## Unified Living-Room Dashboard (v4.0)
+## Unified Living-Room Dashboard (v1.0)
 
 - **Scrollable Home (`NestedScrollView`):** Stacks the Editorial Hero + focusable Weather module, **Continue Watching** horizontal rail, **Upcoming Shows** horizontal rail, and the 4-column **Your Apps** grid beneath the persistent ambient top bar.
 - **Weather Module (`WeatherRepository.kt`):** Open-Meteo current conditions, feels-like, wind speed, WMO vector icons (`ic_weather_*.xml`), and a 3-day outlook. Pressing OK opens the 4-day forecast modal with refresh and custom city search (or automatic IP geolocation).

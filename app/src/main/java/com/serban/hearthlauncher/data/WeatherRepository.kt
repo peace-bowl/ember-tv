@@ -328,7 +328,7 @@ class WeatherRepository(context: Context) {
             conn.connectTimeout = 4500
             conn.readTimeout = 4500
             conn.requestMethod = "GET"
-            conn.setRequestProperty("User-Agent", "HearthTVLauncher/4.0")
+            conn.setRequestProperty("User-Agent", "HearthTVLauncher/1.0")
             if (conn.responseCode in 200..299) {
                 conn.inputStream.bufferedReader().use { it.readText() }
             } else {

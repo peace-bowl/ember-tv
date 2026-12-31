@@ -517,7 +517,7 @@ class MediaHistoryRepository(private val context: Context) {
         return try {
             conn.connectTimeout = 4500
             conn.readTimeout = 4500
-            conn.setRequestProperty("User-Agent", "HearthTVLauncher/4.0")
+            conn.setRequestProperty("User-Agent", "HearthTVLauncher/1.0")
             if (conn.responseCode in 200..299) conn.inputStream.use { it.readBytes() } else null
         } finally {
             conn.disconnect()

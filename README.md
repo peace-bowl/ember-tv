@@ -1,6 +1,6 @@
 # Hearth TV Launcher & Web Remote
 
-**Hearth** (`com.serban.hearthlauncher` v4.0.0) is a calm, zero-ad, 60fps Android TV home launcher designed for **Chromecast with Google TV** — paired with **Hearth Remote** (`web-remote/`), a local browser companion for live screen preview, remote control, and two-way dashboard sync.
+**Hearth** (`com.serban.hearthlauncher` v1.0.0) is a calm, zero-ad, 60fps Android TV home launcher designed for **Chromecast with Google TV** — paired with **Hearth Remote** (`web-remote/`), a local browser companion for live screen preview, remote control, and two-way dashboard sync.
 
 It replaces the ad-heavy stock Google TV home screen with a warm editorial dashboard inspired by Apple TV's spatial focus elevation and Anthropic's calm typography, built with native Android Views (`RecyclerView` + `ViewPropertyAnimator` + bundled **Source Serif 4** and **Manrope** fonts).
 
@@ -67,7 +67,7 @@ adb devices
 
 #### Option A: Install a prebuilt APK
 ```bash
-adb install -r hearth-launcher-v4.0.0.apk
+adb install -r hearth-launcher-v1.0.0.apk
 ```
 
 #### Option B: Build from source
