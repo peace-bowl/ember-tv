@@ -120,6 +120,9 @@ class MainActivity : Activity() {
 
     private lateinit var continueWatchingSection: View
     private lateinit var continueCountText: TextView
+    private lateinit var btnContinueSettings: LinearLayout
+    private lateinit var iconContinueSettings: ImageView
+    private lateinit var labelContinueSettings: TextView
     private lateinit var continueWatchingGrid: RecyclerView
     private lateinit var continueEmptyCard: TextView
 
@@ -195,6 +198,7 @@ class MainActivity : Activity() {
         setupAmbientGlow()
         setupTopPills()
         setupWeatherCard()
+        setupContinueSettingsButton()
         setupManageShowsButton()
         setupResumeRail()
         setupUpcomingRail()
@@ -281,6 +285,7 @@ class MainActivity : Activity() {
         val remoteChanged = dashboardSyncManager.importPendingRemoteConfig(
             upcomingShowsRepository,
             weatherRepository,
+            mediaHistoryRepository,
         )
         activePackages = repository.getRecentlyActivePackages()
         shownBackdropPkg = null
@@ -354,6 +359,9 @@ class MainActivity : Activity() {
 
         continueWatchingSection = findViewById(R.id.continueWatchingSection)
         continueCountText = findViewById(R.id.continueCountText)
+        btnContinueSettings = findViewById(R.id.btnContinueSettings)
+        iconContinueSettings = findViewById(R.id.iconContinueSettings)
+        labelContinueSettings = findViewById(R.id.labelContinueSettings)
         continueWatchingGrid = findViewById(R.id.continueWatchingGrid)
         continueEmptyCard = findViewById(R.id.continueEmptyCard)
 
@@ -511,6 +519,24 @@ class MainActivity : Activity() {
             }
         }
         weatherCard.setOnClickListener { showWeatherModal() }
+    }
+
+    private fun setupContinueSettingsButton() {
+        btnContinueSettings.setOnFocusChangeListener { _, hasFocus ->
+            val fg = if (hasFocus) COLOR_WARM_INK else COLOR_MUTED
+            labelContinueSettings.setTextColor(fg)
+            iconContinueSettings.setColorFilter(fg, PorterDuff.Mode.SRC_IN)
+            if (hasFocus) {
+                focusSection = FocusSection.OTHER
+                scrollFocusedViewIntoView(btnContinueSettings, continueWatchingSection)
+            }
+        }
+        btnContinueSettings.setOnClickListener { showContinueWatchingSettingsModal() }
+    }
+
+    private fun updateContinueAutoClearLabel() {
+        val mins = mediaHistoryRepository.getAutoClearMinutes()
+        labelContinueSettings.text = if (mins <= 0) "Auto-clear: Off" else "Auto-clear < ${mins}m"
     }
 
     private fun setupManageShowsButton() {
@@ -702,6 +728,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshResumeItems() {
+        updateContinueAutoClearLabel()
         val items = mediaHistoryRepository.getResumeItems(activePackages)
         currentResumeItems = items
         if (items.isEmpty()) {
@@ -742,6 +769,7 @@ class MainActivity : Activity() {
         val weather = currentWeather
         val resume = currentResumeItems
         val upcoming = currentUpcoming
+        val autoClearMinutes = mediaHistoryRepository.getAutoClearMinutes()
         scope.launch(Dispatchers.IO) {
             dashboardSyncManager.exportState(
                 weather = weather,
@@ -750,6 +778,7 @@ class MainActivity : Activity() {
                 userShows = upcomingShowsRepository.getUserShows(),
                 mode = upcomingShowsRepository.getMode(),
                 customCity = weatherRepository.getCustomCityName(),
+                autoClearMinutes = autoClearMinutes,
             )
         }
     }
@@ -1340,6 +1369,16 @@ class MainActivity : Activity() {
             dialog.dismiss()
             showWeatherModal()
         }
+        val autoClearMins = mediaHistoryRepository.getAutoClearMinutes()
+        val continueLabel = if (autoClearMins <= 0) {
+            "Continue Watching: Keep all"
+        } else {
+            "Continue Watching: Clear < ${autoClearMins}m"
+        }
+        val continueRow = createModalRow(actions, R.drawable.ic_timer, continueLabel) {
+            dialog.dismiss()
+            showContinueWatchingSettingsModal()
+        }
         val styleLabel = if (repository.isDarkEditorialMode()) {
             "Card Style: Dark Editorial"
         } else {
@@ -1364,6 +1403,7 @@ class MainActivity : Activity() {
 
         actions.addView(settingsRow)
         actions.addView(btRow)
+        actions.addView(continueRow)
         actions.addView(showsRow)
         actions.addView(weatherRow)
         actions.addView(styleRow)
@@ -1383,6 +1423,88 @@ class MainActivity : Activity() {
 
         showDialogSized(dialog, root, 420)
         settingsRow.requestFocus()
+    }
+
+    private fun showContinueWatchingSettingsModal() {
+        activeDialog?.dismiss()
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val root = inflateDialogView(dialog, R.layout.dialog_modal)
+        val subtitleView = root.findViewById<TextView>(R.id.modalSubtitle)
+        root.findViewById<TextView>(R.id.modalTitle).text = "Continue Watching"
+        val actions = root.findViewById<LinearLayout>(R.id.modalActions)
+
+        fun updateHeader() {
+            val mins = mediaHistoryRepository.getAutoClearMinutes()
+            subtitleView.text = if (mins <= 0) {
+                "Auto-clear is off · keeping all entries"
+            } else {
+                "Clear entries with less than $mins min remaining"
+            }
+        }
+
+        val presets = listOf(
+            0 to "Off (keep all)",
+            1 to "1 minute",
+            3 to "3 minutes (Default)",
+            5 to "5 minutes",
+            10 to "10 minutes",
+            15 to "15 minutes",
+        )
+        val presetLabelViews = mutableListOf<Pair<Int, TextView>>()
+
+        fun refreshPresetLabels() {
+            val current = mediaHistoryRepository.getAutoClearMinutes()
+            presetLabelViews.forEach { (value, textView) ->
+                val base = presets.first { it.first == value }.second
+                textView.text = if (value == current) "$base · Active" else base
+            }
+        }
+
+        val plusRow = createModalRow(actions, R.drawable.ic_add, "+ 1 minute") {
+            val next = (mediaHistoryRepository.getAutoClearMinutes() + 1)
+                .coerceAtMost(MediaHistoryRepository.MAX_AUTO_CLEAR_MINUTES)
+            mediaHistoryRepository.setAutoClearMinutes(next)
+            updateHeader()
+            refreshPresetLabels()
+            refreshResumeItems()
+        }
+        val minusRow = createModalRow(actions, R.drawable.ic_arrow_left, "− 1 minute") {
+            val next = (mediaHistoryRepository.getAutoClearMinutes() - 1)
+                .coerceAtLeast(MediaHistoryRepository.MIN_AUTO_CLEAR_MINUTES)
+            mediaHistoryRepository.setAutoClearMinutes(next)
+            updateHeader()
+            refreshPresetLabels()
+            refreshResumeItems()
+        }
+        actions.addView(plusRow)
+        actions.addView(minusRow)
+
+        val header = TextView(this).apply {
+            text = "Quick presets:"
+            setTextColor(COLOR_SUBTLE)
+            textSize = 12f
+            typeface = ResourcesCompat.getFont(this@MainActivity, R.font.manrope_medium)
+            setPadding(4, dpToPx(8), 0, 6)
+        }
+        actions.addView(header)
+
+        presets.forEach { (value, baseLabel) ->
+            val row = createModalRow(actions, R.drawable.ic_timer, baseLabel) {
+                mediaHistoryRepository.setAutoClearMinutes(value)
+                refreshResumeItems()
+                dialog.dismiss()
+            }
+            presetLabelViews.add(value to row.findViewById(R.id.rowLabel))
+            actions.addView(row)
+        }
+
+        updateHeader()
+        refreshPresetLabels()
+        showDialogSized(dialog, root, 420)
+        plusRow.requestFocus()
     }
 
     private fun showContextMenuModal(app: AppEntry, position: Int) {

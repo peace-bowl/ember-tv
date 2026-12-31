@@ -153,8 +153,16 @@
 
           <div class="dash-section">
             <div class="dash-section-head">
-              <h3 class="dash-section-title">Continue Watching</h3>
-              <span class="dash-section-hint" id="dashResumeHint">Recently watched across apps</span>
+              <div class="dash-section-title-group">
+                <h3 class="dash-section-title">Continue Watching</h3>
+                <span class="dash-section-hint" id="dashResumeHint">Auto-clears under 3 min left</span>
+              </div>
+              <form class="dash-autoclear-form" id="dashAutoClearForm">
+                <label for="dashAutoClearInput" class="dash-section-hint">Clear under</label>
+                <input type="number" id="dashAutoClearInput" min="0" max="60" step="1" value="3" aria-label="Auto-clear remaining minutes (0 to disable)">
+                <span class="dash-section-hint">min</span>
+                <button type="submit" class="btn-ghost">Set</button>
+              </form>
             </div>
             <div class="dash-resume-grid" id="dashResumeGrid"></div>
             <p class="panel-empty" id="dashResumeEmpty">Connect ADB after watching something on your Chromecast to resume it directly from here.</p>

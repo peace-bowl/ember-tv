@@ -8,6 +8,7 @@ import {
   stripHtml,
   extractImageUrl,
   mergeDashboardConfigWithTv,
+  normalizeAutoClearMinutes,
 } from '../server/dashboard-service.js';
 import { escapeAndroidInputText } from '../server/adb-client.js';
 
@@ -98,4 +99,21 @@ test('escapeAndroidInputText strips newlines and escapes shell metacharacters', 
     escapeAndroidInputText('hello\r\nworld; $(id)'),
     'hello%sworld\\;%s\\$\\(id\\)'
   );
+});
+
+test('normalizeAutoClearMinutes clamps, rounds, and falls back to 3', () => {
+  assert.equal(normalizeAutoClearMinutes(undefined), 3);
+  assert.equal(normalizeAutoClearMinutes(''), 3);
+  assert.equal(normalizeAutoClearMinutes('abc'), 3);
+  assert.equal(normalizeAutoClearMinutes(-5), 0);
+  assert.equal(normalizeAutoClearMinutes(90), 60);
+  assert.equal(normalizeAutoClearMinutes(4.6), 5);
+  assert.equal(normalizeAutoClearMinutes(0), 0);
+});
+
+test('mergeDashboardConfigWithTv hydrates autoClearMinutes when no local config exists', () => {
+  const localCfg = { upcomingMode: 'AUTO_AND_USER', userShows: [], weatherLocation: { auto: true }, autoClearMinutes: 3 };
+  const tvState = { upcomingMode: 'AUTO_AND_USER', userShows: [], autoClearMinutes: 5 };
+  assert.equal(mergeDashboardConfigWithTv(localCfg, tvState, false).autoClearMinutes, 5);
+  assert.equal(mergeDashboardConfigWithTv(localCfg, tvState, true).autoClearMinutes, 3);
 });

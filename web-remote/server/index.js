@@ -11,6 +11,7 @@ import { AdbClient, ScreenStreamer } from './adb-client.js';
 import {
   hasLocalDashboardConfig,
   mergeDashboardConfigWithTv,
+  normalizeAutoClearMinutes,
   loadDashboardConfig,
   saveDashboardConfig,
   searchShows,
@@ -602,6 +603,7 @@ app.get('/api/dashboard', async (_req, res) => {
       tvSynced: Boolean(tvState),
       weather: tvState?.weather || null,
       weatherLocation: localCfg.weatherLocation,
+      autoClearMinutes: normalizeAutoClearMinutes(localCfg.autoClearMinutes, tvState?.autoClearMinutes ?? 3),
       resumeItems: Array.isArray(tvState?.resumeItems) ? tvState.resumeItems : [],
       upcomingMode: effectiveMode,
       userShows: effectiveUserShows,
@@ -703,6 +705,23 @@ app.post('/api/weather/location', async (req, res) => {
     saveDashboardConfig(cfg);
     const sync = await pushDashboardConfigToTv(cfg);
     res.json({ ok: true, weatherLocation: cfg.weatherLocation, sync });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/dashboard/auto-clear', async (req, res) => {
+  try {
+    const raw = req.body?.minutes;
+    const num = Number(raw);
+    if (raw === null || raw === undefined || raw === '' || !Number.isFinite(num) || num < 0 || num > 60) {
+      return res.status(400).json({ error: 'Minutes must be a number between 0 and 60' });
+    }
+    const { cfg } = await getHydratedDashboardConfig();
+    cfg.autoClearMinutes = Math.round(num);
+    saveDashboardConfig(cfg);
+    const sync = await pushDashboardConfigToTv(cfg);
+    res.json({ ok: true, autoClearMinutes: cfg.autoClearMinutes, sync });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

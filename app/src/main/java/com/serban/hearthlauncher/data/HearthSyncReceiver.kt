@@ -11,8 +11,9 @@ class HearthSyncReceiver : BroadcastReceiver() {
             ACTION_SYNC_DASHBOARD -> {
                 val upcomingRepo = UpcomingShowsRepository(context.applicationContext)
                 val weatherRepo = WeatherRepository(context.applicationContext)
+                val mediaHistoryRepo = MediaHistoryRepository(context.applicationContext)
                 val syncManager = DashboardSyncManager(context.applicationContext)
-                syncManager.importPendingRemoteConfig(upcomingRepo, weatherRepo)
+                syncManager.importPendingRemoteConfig(upcomingRepo, weatherRepo, mediaHistoryRepo)
 
                 val refreshIntent = Intent(ACTION_DASHBOARD_REFRESH_REQUIRED).apply {
                     setPackage(context.packageName)

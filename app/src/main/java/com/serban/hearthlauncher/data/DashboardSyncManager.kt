@@ -18,6 +18,7 @@ class DashboardSyncManager(private val context: Context) {
         userShows: List<TrackedShow>,
         mode: UpcomingMode,
         customCity: String?,
+        autoClearMinutes: Int = MediaHistoryRepository.DEFAULT_AUTO_CLEAR_MINUTES,
     ) {
         val dir = syncDir ?: return
         runCatching {
@@ -25,6 +26,7 @@ class DashboardSyncManager(private val context: Context) {
                 put("updatedAt", System.currentTimeMillis())
                 put("upcomingMode", mode.name)
                 put("customCity", customCity ?: "")
+                put("autoClearMinutes", autoClearMinutes)
 
                 if (weather != null) {
                     put(
@@ -71,6 +73,8 @@ class DashboardSyncManager(private val context: Context) {
                                     put("appLabel", item.appLabel)
                                     put("title", item.title)
                                     put("subtitle", item.subtitle ?: "")
+                                    put("durationMs", item.durationMs)
+                                    put("positionMs", item.positionMs)
                                     put("progress", item.progressFraction.toDouble())
                                     put("isPlaying", item.isPlaying)
                                     put("timeAgo", item.timeAgoLabel())
@@ -138,6 +142,7 @@ class DashboardSyncManager(private val context: Context) {
     fun importPendingRemoteConfig(
         upcomingRepo: UpcomingShowsRepository,
         weatherRepo: WeatherRepository,
+        mediaHistoryRepo: MediaHistoryRepository,
     ): Boolean {
         val dir = syncDir ?: return false
         val file = File(dir, REMOTE_CONFIG_FILE)
@@ -195,6 +200,12 @@ class DashboardSyncManager(private val context: Context) {
                         changed = true
                     }
                 }
+            }
+
+            if (obj.has("autoClearMinutes")) {
+                val mins = obj.optInt("autoClearMinutes", MediaHistoryRepository.DEFAULT_AUTO_CLEAR_MINUTES)
+                mediaHistoryRepo.setAutoClearMinutes(mins)
+                changed = true
             }
 
             prefs.edit().putLong(KEY_LAST_IMPORTED_MOD, lastMod).apply()

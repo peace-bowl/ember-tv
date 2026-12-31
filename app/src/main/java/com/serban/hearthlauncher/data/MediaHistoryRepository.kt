@@ -48,6 +48,19 @@ data class RecentMediaItem(
             0f
         }
 
+    val remainingMs: Long?
+        get() = if (!isSnapshotFallback && durationMs > 0L && positionMs > 0L) {
+            (durationMs - positionMs).coerceAtLeast(0L)
+        } else {
+            null
+        }
+
+    fun isBelowRemainingThreshold(thresholdMinutes: Int): Boolean {
+        if (thresholdMinutes <= 0) return false
+        val rem = remainingMs ?: return false
+        return rem < thresholdMinutes * 60_000L
+    }
+
     fun timeAgoLabel(nowMs: Long = System.currentTimeMillis()): String {
         if (isPlaying) return "Playing now"
         val deltaMs = (nowMs - lastWatchedAt).coerceAtLeast(0L)
@@ -98,6 +111,25 @@ class MediaHistoryRepository(private val context: Context) {
     private val backdropRepository = BackdropRepository(context)
     private val upcomingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    fun getAutoClearMinutes(): Int {
+        return prefs.getInt(KEY_AUTO_CLEAR_MINUTES, DEFAULT_AUTO_CLEAR_MINUTES)
+            .coerceIn(MIN_AUTO_CLEAR_MINUTES, MAX_AUTO_CLEAR_MINUTES)
+    }
+
+    fun setAutoClearMinutes(minutes: Int): Int {
+        val clamped = minutes.coerceIn(MIN_AUTO_CLEAR_MINUTES, MAX_AUTO_CLEAR_MINUTES)
+        prefs.edit().putInt(KEY_AUTO_CLEAR_MINUTES, clamped).apply()
+        val intent = Intent(ACTION_MEDIA_HISTORY_UPDATED).apply {
+            setPackage(context.packageName)
+        }
+        context.sendBroadcast(intent)
+        return clamped
+    }
+
+    fun formatAutoClearLabel(minutes: Int = getAutoClearMinutes()): String {
+        return if (minutes <= 0) "Off" else "< ${minutes}m"
+    }
+
     fun recordMediaSession(
         packageName: String,
         title: String?,
@@ -125,7 +157,8 @@ class MediaHistoryRepository(private val context: Context) {
             imageUrl = imageUrl,
         )
 
-        val updated = synchronized(historyLock) {
+        val thresholdMinutes = getAutoClearMinutes()
+        val (updated, prunedItems) = synchronized(historyLock) {
             val current = loadHistoryList().toMutableList()
             val existingIdx = current.indexOfFirst { it.id == id }
             val existing = existingIdx.takeIf { it >= 0 }?.let { current.removeAt(it) }
@@ -147,8 +180,31 @@ class MediaHistoryRepository(private val context: Context) {
             )
 
             current.add(0, entry)
-            saveHistoryList(current.take(MAX_HISTORY_ITEMS))
-            entry
+
+            val expiredFinished = current.filter {
+                it.isBelowRemainingThreshold(thresholdMinutes) &&
+                    (now - it.lastWatchedAt) >= SESSION_SUPPRESS_FALLBACK_MS
+            }
+            val retained = current.filterNot { it in expiredFinished }
+            val active = retained.filterNot { it.isBelowRemainingThreshold(thresholdMinutes) }
+            val recentlyFinished = retained.filter { it.isBelowRemainingThreshold(thresholdMinutes) }
+
+            val keptActive = active.take(MAX_HISTORY_ITEMS)
+            val keptFinished = recentlyFinished.take(MAX_RECENTLY_FINISHED_ITEMS)
+            val keptIds = (keptActive + keptFinished).mapTo(mutableSetOf()) { it.id }
+            val overflow = retained.filterNot { it.id in keptIds }
+
+            val finalHistory = (keptActive + keptFinished)
+                .sortedByDescending { it.lastWatchedAt }
+            saveHistoryList(finalHistory)
+            entry to (expiredFinished + overflow)
+        }
+
+        prunedItems.forEach { item ->
+            if (item.id != id) {
+                item.artFileName?.let { File(artDir, it).delete() }
+                synchronized(thumbCache) { thumbCache.remove(item.id) }
+            }
         }
 
         val intent = Intent(ACTION_MEDIA_HISTORY_UPDATED).apply {
@@ -169,16 +225,24 @@ class MediaHistoryRepository(private val context: Context) {
 
     fun getResumeItems(recentActivePackages: Set<String> = emptySet()): List<RecentMediaItem> {
         val now = System.currentTimeMillis()
+        val thresholdMinutes = getAutoClearMinutes()
         val merged = linkedMapOf<String, RecentMediaItem>()
 
         // 1. Saved MediaSession history
-        loadHistoryList().forEach { item ->
-            merged[item.id] = item
+        val rawHistory = loadHistoryList()
+        val recentSessionPkgs = rawHistory
+            .filter { (now - it.lastWatchedAt) < SESSION_SUPPRESS_FALLBACK_MS }
+            .mapTo(mutableSetOf()) { it.packageName }
+
+        rawHistory.forEach { item ->
+            if (!item.isBelowRemainingThreshold(thresholdMinutes)) {
+                merged[item.id] = item
+            }
         }
 
         // 2. Android TV Watch Next channel (best-effort; some builds restrict READ_TV_LISTINGS)
         queryWatchNextChannel().forEach { item ->
-            if (!merged.containsKey(item.id)) {
+            if (!merged.containsKey(item.id) && !item.isBelowRemainingThreshold(thresholdMinutes)) {
                 merged[item.id] = item
             }
         }
@@ -189,7 +253,7 @@ class MediaHistoryRepository(private val context: Context) {
             if (pkg !in MEDIA_FALLBACK_PACKAGES && pkg !in recentActivePackages) continue
             val snapFile = backdropRepository.getSnapshotFileIfFresh(pkg, SNAPSHOT_MAX_AGE_MS) ?: continue
             val snapTs = backdropRepository.getSnapshotTimestamp(pkg).takeIf { it > 0L } ?: snapFile.lastModified()
-            val hasRecentSession = merged.values.any {
+            val hasRecentSession = pkg in recentSessionPkgs || merged.values.any {
                 it.packageName == pkg && (now - it.lastWatchedAt) < SESSION_SUPPRESS_FALLBACK_MS
             }
             if (hasRecentSession) continue
@@ -526,6 +590,9 @@ class MediaHistoryRepository(private val context: Context) {
 
     companion object {
         const val ACTION_MEDIA_HISTORY_UPDATED = "com.serban.hearthlauncher.ACTION_MEDIA_HISTORY_UPDATED"
+        const val DEFAULT_AUTO_CLEAR_MINUTES = 3
+        const val MIN_AUTO_CLEAR_MINUTES = 0
+        const val MAX_AUTO_CLEAR_MINUTES = 60
 
         private data class CachedThumb(val bitmap: Bitmap, val sourceLastMod: Long)
 
@@ -534,7 +601,9 @@ class MediaHistoryRepository(private val context: Context) {
 
         private const val PREFS_NAME = "hearth_media_history_prefs"
         private const val KEY_HISTORY_JSON = "media_history_json"
+        private const val KEY_AUTO_CLEAR_MINUTES = "auto_clear_remaining_minutes"
         private const val MAX_HISTORY_ITEMS = 14
+        private const val MAX_RECENTLY_FINISHED_ITEMS = 6
         private const val MAX_DISPLAY_ITEMS = 12
         private const val SNAPSHOT_MAX_AGE_MS = 6 * 60 * 60 * 1000L
         private const val SESSION_SUPPRESS_FALLBACK_MS = 10 * 60 * 1000L

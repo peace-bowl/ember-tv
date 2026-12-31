@@ -7,6 +7,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import java.util.concurrent.Executors
 
@@ -92,7 +93,20 @@ class HearthMediaListener : NotificationListenerService() {
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM)
         val durationMs = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION).coerceAtLeast(0L)
-        val positionMs = playbackState?.position?.coerceAtLeast(0L) ?: 0L
+        val isPlaying = playbackState?.state == PlaybackState.STATE_PLAYING
+        val rawPositionMs = playbackState?.position?.coerceAtLeast(0L) ?: 0L
+        val extrapolatedMs = if (
+            isPlaying &&
+            playbackState != null &&
+            playbackState.lastPositionUpdateTime > 0L &&
+            playbackState.playbackSpeed > 0f
+        ) {
+            val elapsed = (SystemClock.elapsedRealtime() - playbackState.lastPositionUpdateTime).coerceAtLeast(0L)
+            rawPositionMs + (elapsed * playbackState.playbackSpeed).toLong()
+        } else {
+            rawPositionMs
+        }
+        val positionMs = if (durationMs > 0L) extrapolatedMs.coerceAtMost(durationMs) else extrapolatedMs
         val mediaId = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)
         val mediaUri = metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_URI)
         val bitmap = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
@@ -101,7 +115,6 @@ class HearthMediaListener : NotificationListenerService() {
         val imageUrl = metadata.getString(MediaMetadata.METADATA_KEY_ART_URI)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
             ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
-        val isPlaying = playbackState?.state == PlaybackState.STATE_PLAYING
 
         if (title.isNullOrBlank() && bitmap == null && imageUrl.isNullOrBlank()) return
 

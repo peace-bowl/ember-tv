@@ -22,11 +22,21 @@ const MAJOR_NETWORKS = [
   'showtime',
 ];
 
+export const DEFAULT_AUTO_CLEAR_MINUTES = 3;
+
 const DEFAULT_DASHBOARD = {
   upcomingMode: 'AUTO_AND_USER',
   userShows: [],
   weatherLocation: { auto: true },
+  autoClearMinutes: DEFAULT_AUTO_CLEAR_MINUTES,
 };
+
+export function normalizeAutoClearMinutes(value, fallback = DEFAULT_AUTO_CLEAR_MINUTES) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(60, Math.round(num)));
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -45,6 +55,7 @@ export function mergeDashboardConfigWithTv(localCfg, tvState, hasLocalFile = tru
     weatherLocation: localCfg?.weatherLocation && !localCfg.weatherLocation.auto && localCfg.weatherLocation.name
       ? localCfg.weatherLocation
       : { auto: true },
+    autoClearMinutes: normalizeAutoClearMinutes(localCfg?.autoClearMinutes, DEFAULT_AUTO_CLEAR_MINUTES),
   };
   if (hasLocalFile || !tvState) return base;
 
@@ -52,11 +63,13 @@ export function mergeDashboardConfigWithTv(localCfg, tvState, hasLocalFile = tru
   const tvShows = Array.isArray(tvState.userShows)
     ? tvState.userShows.filter((s) => s && Number(s.tvmazeId) > 0 && s.name)
     : base.userShows;
+  const tvAutoClear = normalizeAutoClearMinutes(tvState.autoClearMinutes, base.autoClearMinutes);
 
   return {
     upcomingMode: tvMode,
     userShows: tvShows,
     weatherLocation: base.weatherLocation,
+    autoClearMinutes: tvAutoClear,
   };
 }
 
@@ -77,7 +90,8 @@ export function loadDashboardConfig() {
           lon: Number(raw.weatherLocation.lon),
         }
       : { auto: true };
-    return { upcomingMode: mode, userShows, weatherLocation };
+    const autoClearMinutes = normalizeAutoClearMinutes(raw?.autoClearMinutes, DEFAULT_AUTO_CLEAR_MINUTES);
+    return { upcomingMode: mode, userShows, weatherLocation, autoClearMinutes };
   } catch {
     return { ...DEFAULT_DASHBOARD, userShows: [] };
   }
@@ -95,7 +109,8 @@ export function saveDashboardConfig(config) {
         lon: Number(config.weatherLocation.lon),
       }
     : { auto: true };
-  const payload = { upcomingMode: mode, userShows, weatherLocation };
+  const autoClearMinutes = normalizeAutoClearMinutes(config?.autoClearMinutes, DEFAULT_AUTO_CLEAR_MINUTES);
+  const payload = { upcomingMode: mode, userShows, weatherLocation, autoClearMinutes };
   fs.writeFileSync(DASHBOARD_CONFIG_PATH, JSON.stringify(payload, null, 2), 'utf8');
   return payload;
 }

@@ -966,6 +966,15 @@ function renderDashboard(data) {
   }
 
   // Continue Watching
+  const autoClearMins = Number.isFinite(Number(data.autoClearMinutes)) ? Number(data.autoClearMinutes) : 3;
+  const autoClearInput = el('dashAutoClearInput');
+  if (autoClearInput && document.activeElement !== autoClearInput) {
+    autoClearInput.value = String(autoClearMins);
+  }
+  const resumeHint = el('dashResumeHint');
+  if (resumeHint) {
+    resumeHint.textContent = autoClearMins > 0 ? `Auto-clears under ${autoClearMins} min left` : 'Auto-clear off';
+  }
   const resumeItems = Array.isArray(data.resumeItems) ? data.resumeItems : [];
   const resumeGrid = el('dashResumeGrid');
   const resumeEmpty = el('dashResumeEmpty');
@@ -1103,6 +1112,27 @@ function renderDashboard(data) {
     });
   }
 }
+
+el('dashAutoClearForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const raw = el('dashAutoClearInput').value.trim();
+  const minutes = Number(raw);
+  if (raw === '' || !Number.isFinite(minutes) || minutes < 0 || minutes > 60) {
+    showToast('Enter a value between 0 and 60 minutes', true);
+    return;
+  }
+  try {
+    const res = await api('/api/dashboard/auto-clear', {
+      method: 'POST',
+      body: JSON.stringify({ minutes: Math.round(minutes) }),
+    });
+    const saved = res.autoClearMinutes;
+    showToast(saved > 0 ? `Auto-clear set to < ${saved} min` : 'Auto-clear turned off');
+    setTimeout(loadDashboard, 400);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
 
 el('dashRefreshBtn')?.addEventListener('click', loadDashboard);
 el('dashSyncBtn')?.addEventListener('click', async () => {
