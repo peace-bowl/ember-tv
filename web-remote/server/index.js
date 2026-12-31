@@ -754,7 +754,7 @@ app.post('/api/dashboard/sync', async (_req, res) => {
 // Boot: auto-discover & reconnect if previously configured
 server.listen(PORT, HOST, async () => {
   const urls = getLanUrls();
-  console.log(`Hearth Remote running at:`);
+  console.log(`Ember Remote running at:`);
   for (const u of urls) console.log(`  ${u}`);
 
   await refreshAdbDevices();

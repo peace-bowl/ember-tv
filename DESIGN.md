@@ -1,6 +1,6 @@
-# Design System — Hearth TV Launcher (v3.3)
+# Design System — Ember TV (v1.0)
 
-Built visual system for **Hearth** (`com.serban.hearthlauncher`), a native Android Views (`RecyclerView` + `GridLayoutManager` + `ViewPropertyAnimator`) home launcher for Chromecast with Google TV 4K (Android 14, landscape 16:9).
+Built visual system for **Ember TV** (`com.serban.hearthlauncher`), a native Android Views (`RecyclerView` + `GridLayoutManager` + `ViewPropertyAnimator`) home launcher for Chromecast with Google TV 4K (Android 14, landscape 16:9).
 
 ## Aesthetic Direction
 
@@ -43,7 +43,7 @@ Fuses **Apple TV's spatial focus elevation and ambient backdrop wash** with **An
 
 - **Tier 0 — Real Last Screen (`HearthSnapshotService.kt`):** Uses Android 11+'s official `AccessibilityService.takeScreenshot()` (`TYPE_WINDOW_STATE_CHANGED` only, debounced `1800ms`, throttled `5s/pkg`, running alongside Button Mapper). Converts `HardwareBuffer` to `960×540` JPEG, rejects blank/DRM-blackout frames (mean luma `< 12`), and displays **`Active · Resume last screen`** (or `Resume · <live title>`) for apps active within the last 20 minutes.
 - **Tier 1 — Live App Capture (`HearthMediaListener.kt`):** A `NotificationListenerService` subscribes to `MediaSessionManager` across Netflix, Stremio, Plex, SmartTube, DIGI TV, and other media apps to capture real titles and artwork (`Now Playing · <title>` / `Last Watched · <title>`).
-- **Tier 2 — Auto-Updating Catalog Fallback (`BackdropRepository.kt`):** If an app is idle or DRM-protected without session artwork, Hearth falls back to trending 16:9 movie/series backdrops from Stremio's public **Cinemeta** API (6-hour refresh TTL).
+- **Tier 2 — Auto-Updating Catalog Fallback (`BackdropRepository.kt`):** If an app is idle or DRM-protected without session artwork, Ember TV falls back to trending 16:9 movie/series backdrops from Stremio's public **Cinemeta** API (6-hour refresh TTL).
 - **Dual-layer crossfade:** `backdropImageA` / `backdropImageB` (`match_parent`, `centerCrop`) crossfade in `220ms` (debounced `120ms`) under a full-screen dual-gradient scrim (`bg_backdrop_scrim.xml`, vertical fade into solid `#141312` + soft left vignette for headline legibility). Toggleable via **System → Backdrops: Cinema / Minimal**.
 
 ## Performance & Card Rendering Pipeline

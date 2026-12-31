@@ -94,7 +94,7 @@ export class RemoteClient extends EventEmitter {
     const options = {
       pairing_port: 6467,
       remote_port: 6466,
-      service_name: 'Hearth Remote',
+      service_name: 'Ember Remote',
     };
     if (savedCert) {
       options.cert = savedCert;

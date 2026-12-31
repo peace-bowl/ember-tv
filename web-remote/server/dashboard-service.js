@@ -194,7 +194,7 @@ async function fetchJson(url, timeoutMs = 6000) {
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'HearthRemote/1.0' },
+      headers: { 'User-Agent': 'EmberRemote/1.0' },
     });
     if (!res.ok) return null;
     return await res.json();

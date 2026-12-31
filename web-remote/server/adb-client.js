@@ -38,7 +38,7 @@ const KEYEVENT_MAP = {
 };
 
 const KNOWN_APP_LABELS = {
-  'com.serban.hearthlauncher': 'Hearth',
+  'com.serban.hearthlauncher': 'Ember TV',
   'com.netflix.ninja': 'Netflix',
   'com.google.android.youtube.tv': 'YouTube',
   'com.teamsmart.videomanager.tv': 'SmartTube',

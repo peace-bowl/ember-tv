@@ -960,7 +960,7 @@ function renderDashboard(data) {
     tempEl.textContent = '--°';
     condEl.textContent = loc && !loc.auto && loc.name ? `City: ${loc.name}` : 'Weather location: Auto';
     metaEl.textContent = data.adbConnected
-      ? 'Open Hearth on your TV to refresh live weather.'
+      ? 'Open Ember TV on your TV to refresh live weather.'
       : 'Connect ADB to pull live TV weather, or set a custom city below.';
     daysEl.innerHTML = '';
   }

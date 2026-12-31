@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HearthLauncher"
+rootProject.name = "EmberTV"
 include(":app")

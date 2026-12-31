@@ -842,7 +842,7 @@ class UpcomingShowsRepository(private val context: Context) {
         return try {
             conn.connectTimeout = 5000
             conn.readTimeout = 5000
-            conn.setRequestProperty("User-Agent", "HearthTVLauncher/1.0")
+            conn.setRequestProperty("User-Agent", "EmberTV/1.0")
             if (conn.responseCode in 200..299) conn.inputStream.use { it.readBytes() } else null
         } finally {
             conn.disconnect()
